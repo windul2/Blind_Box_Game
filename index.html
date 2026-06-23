@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ff6bb5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=yes" />
+  <title>블라인드박스 굿즈 러시 v2 | 오프라인 굳즈 구하기</title>
+  <style>
+    :root{
+      --pink:#ff5fb7;
+      --hot:#ff2f8b;
+      --violet:#7c4dff;
+      --blue:#42d7ff;
+      --mint:#69ffd0;
+      --yellow:#ffe06b;
+      --paper:#fff7fb;
+      --ink:#25142f;
+      --muted:#7c6884;
+      --panel:rgba(255,255,255,.82);
+      --glass:rgba(255,255,255,.18);
+      --shadow:0 18px 50px rgba(67, 22, 88, .28);
+      --radius:28px;
+      --vh:1vh;
+      --safe-bottom:max(12px, env(safe-area-inset-bottom));
+      --safe-top:max(12px, env(safe-area-inset-top));
+      font-family: ui-rounded, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    }
+
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#160d24;color:var(--ink)}
+    body{
+      display:grid;
+      place-items:center;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(255,224,107,.32), transparent 26%),
+        radial-gradient(circle at 85% 18%, rgba(66,215,255,.30), transparent 30%),
+        radial-gradient(circle at 50% 95%, rgba(255,95,183,.36), transparent 35%),
+        linear-gradient(145deg,#241237 0%,#411654 40%,#12091d 100%);
+      touch-action:none;
+      overscroll-behavior:none;
+      -webkit-font-smoothing:antialiased;
+    }
+
+    .app{
+      width:min(100vw, 520px);
+      height:min(calc(var(--vh) * 100), 940px);
+      height:min(100dvh, 940px);
+      aspect-ratio:9/16;
+      max-height:100dvh;
+      position:relative;
+      overflow:hidden;
+      border-radius:clamp(0px, 3vw, 34px);
+      background:#1c102b;
+      box-shadow:0 0 0 1px rgba(255,255,255,.18),0 28px 100px rgba(0,0,0,.45);
+      isolation:isolate;
+    }
+
+    .bgDecor{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+    .bubble{position:absolute;border-radius:999px;filter:blur(.2px);opacity:.7;animation:floaty 8s ease-in-out infinite alternate}
+    .bubble:nth-child(1){width:180px;height:180px;background:rgba(255,95,183,.22);top:-50px;left:-40px}
+    .bubble:nth-child(2){width:130px;height:130px;background:rgba(66,215,255,.24);top:95px;right:-45px;animation-delay:-2s}
+    .bubble:nth-child(3){width:220px;height:220px;background:rgba(124,77,255,.20);bottom:-80px;right:-55px;animation-delay:-3.3s}
+    .bubble:nth-child(4){width:92px;height:92px;background:rgba(105,255,208,.20);bottom:220px;left:-32px;animation-delay:-1s}
+    @keyframes floaty{from{transform:translateY(-8px) scale(.96)}to{transform:translateY(18px) scale(1.04)}}
+
+    header{
+      position:absolute;
+      left:14px;right:14px;top:calc(env(safe-area-inset-top) + 12px);
+      z-index:5;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      pointer-events:none;
+    }
+    .brand{
+      pointer-events:auto;
+      min-width:0;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      background:rgba(255,255,255,.16);
+      border:1px solid rgba(255,255,255,.24);
+      color:white;
+      padding:8px 10px;
+      border-radius:999px;
+      backdrop-filter:blur(14px);
+      box-shadow:0 8px 25px rgba(0,0,0,.16);
+    }
+    .logoMark{
+      width:30px;height:30px;border-radius:10px;
+      background:conic-gradient(from 210deg,var(--pink),var(--yellow),var(--blue),var(--violet),var(--pink));
+      display:grid;place-items:center;
+      box-shadow:0 0 22px rgba(255,95,183,.58);
+      flex:0 0 auto;
+    }
+    .logoMark span{font-size:18px;filter:drop-shadow(0 2px 1px rgba(0,0,0,.2))}
+    .brandText{line-height:1.05;min-width:0}
+    .brandText b{display:block;font-size:13px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+    .brandText small{font-size:10px;opacity:.85;white-space:nowrap}
+    .linkPill,.miniBtn{
+      pointer-events:auto;
+      border:0;
+      color:#301332;
+      background:linear-gradient(135deg,#fff,#ffeaf6 54%,#dcf9ff);
+      border-radius:999px;
+      padding:10px 12px;
+      font-weight:900;
+      font-size:12px;
+      text-decoration:none;
+      white-space:nowrap;
+      box-shadow:0 10px 22px rgba(255,95,183,.24);
+      cursor:pointer;
+    }
+    .linkPill:active,.miniBtn:active{transform:scale(.97)}
+
+    canvas{
+      position:absolute;
+      inset:0;
+      width:100%;height:100%;
+      z-index:1;
+      display:block;
+      background:linear-gradient(#27123f 0%,#44215d 45%,#1a0c2a 100%);
+    }
+
+    .hud{
+      position:absolute;
+      top:calc(env(safe-area-inset-top) + 66px);
+      left:14px;right:14px;
+      z-index:4;
+      display:grid;
+      grid-template-columns:1fr 1fr 1fr;
+      gap:8px;
+      pointer-events:none;
+    }
+    .stat{
+      background:rgba(255,255,255,.16);
+      border:1px solid rgba(255,255,255,.23);
+      color:white;
+      padding:8px 9px;
+      border-radius:16px;
+      backdrop-filter:blur(10px);
+      box-shadow:0 10px 20px rgba(0,0,0,.14);
+      text-align:center;
+      min-width:0;
+    }
+    .stat span{display:block;font-size:10px;opacity:.75;font-weight:700}
+    .stat b{display:block;font-size:15px;letter-spacing:-.02em}
+
+    .notice{
+      position:absolute;
+      z-index:6;
+      left:50%;top:25%;
+      transform:translateX(-50%);
+      min-width:230px;
+      max-width:88%;
+      text-align:center;
+      color:white;
+      background:rgba(39,18,63,.56);
+      border:1px solid rgba(255,255,255,.22);
+      border-radius:24px;
+      padding:12px 16px;
+      backdrop-filter:blur(12px);
+      box-shadow:0 16px 45px rgba(0,0,0,.22);
+      opacity:0;
+      pointer-events:none;
+      transition:.28s ease;
+    }
+    .notice.show{opacity:1;transform:translateX(-50%) translateY(-8px)}
+    .notice b{display:block;font-size:17px;margin-bottom:3px}
+    .notice small{font-size:12px;opacity:.82;line-height:1.45}
+
+    .panel{
+      position:absolute;
+      inset:0;
+      z-index:10;
+      display:grid;
+      place-items:center;
+      padding:22px;
+      background:
+        linear-gradient(180deg,rgba(24,9,38,.48),rgba(24,9,38,.76)),
+        radial-gradient(circle at 50% 28%,rgba(255,95,183,.30),transparent 38%);
+      backdrop-filter:blur(6px);
+    }
+    .card{
+      width:100%;
+      max-width:430px;
+      border-radius:var(--radius);
+      padding:24px 20px 18px;
+      background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,247,251,.88));
+      box-shadow:var(--shadow);
+      border:1px solid rgba(255,255,255,.8);
+      position:relative;
+      overflow:hidden;
+    }
+    .card::before{
+      content:"";position:absolute;inset:-70px -70px auto auto;width:180px;height:180px;border-radius:50%;
+      background:radial-gradient(circle,rgba(255,95,183,.25),transparent 66%);
+      pointer-events:none;
+    }
+    .eyebrow{
+      display:inline-flex;align-items:center;gap:6px;
+      padding:7px 10px;
+      border-radius:999px;
+      background:#f2eaff;
+      color:#6a35df;
+      font-size:12px;
+      font-weight:900;
+      margin-bottom:12px;
+    }
+    h1,h2,p{margin:0}
+    h1{font-size:clamp(29px,7vw,42px);line-height:1.02;letter-spacing:-.07em;color:#261331;margin-bottom:12px}
+    h1 em{font-style:normal;background:linear-gradient(90deg,var(--hot),var(--violet));-webkit-background-clip:text;color:transparent}
+    h2{font-size:24px;letter-spacing:-.045em;margin-bottom:9px}
+    .lead{color:#614e6c;line-height:1.55;font-size:14px;font-weight:650;word-break:keep-all}
+    .chips{display:flex;flex-wrap:wrap;gap:7px;margin:15px 0 17px}
+    .chip{font-size:11px;font-weight:900;color:#4b214f;background:#ffeaf5;border:1px solid #ffd1e7;border-radius:999px;padding:6px 9px}
+    .how{
+      display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 17px;
+    }
+    .how div{
+      border-radius:18px;padding:11px 10px;background:rgba(255,255,255,.72);border:1px solid #f1dfee;
+      min-height:72px;
+    }
+    .how b{display:block;font-size:12px;margin-bottom:4px;color:#33163a}
+    .how small{display:block;color:#725f7a;font-size:11px;line-height:1.35;word-break:keep-all}
+
+    .actions{display:grid;grid-template-columns:1fr;gap:9px;margin-top:15px}
+    .btn{
+      appearance:none;border:0;width:100%;
+      min-height:49px;
+      border-radius:18px;
+      font-weight:1000;
+      font-size:15px;
+      letter-spacing:-.02em;
+      cursor:pointer;
+      box-shadow:0 14px 24px rgba(255,47,139,.22);
+    }
+    .btn.primary{color:white;background:linear-gradient(135deg,var(--hot),var(--violet));}
+    .btn.secondary{color:#321634;background:#fff;border:1px solid #efd6e8;box-shadow:none;text-decoration:none;display:grid;place-items:center}
+    .btn:active{transform:translateY(1px) scale(.99)}
+    .subInfo{margin-top:12px;color:#77637e;font-size:11px;line-height:1.5;text-align:center;word-break:keep-all}
+    .subInfo a{color:#6a35df;font-weight:900;text-decoration:none}
+
+    .gameControls{
+      position:absolute;
+      z-index:5;
+      left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);
+      display:grid;
+      grid-template-columns:82px 1fr 82px;
+      gap:10px;
+      align-items:end;
+      pointer-events:none;
+    }
+    .controlBtn{
+      pointer-events:auto;
+      height:64px;
+      border-radius:24px;
+      border:1px solid rgba(255,255,255,.28);
+      background:rgba(255,255,255,.16);
+      color:white;
+      backdrop-filter:blur(12px);
+      box-shadow:0 12px 28px rgba(0,0,0,.22);
+      font-size:28px;
+      font-weight:1000;
+      touch-action:none;
+      user-select:none;
+      cursor:pointer;
+    }
+    .boostWrap{display:grid;gap:8px;align-items:end}
+    .boostBtn{height:52px;font-size:14px;border-radius:20px;background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.12));}
+    .miniActions{display:flex;gap:8px;justify-content:center;pointer-events:auto}
+    .miniActions button,.miniActions a{
+      border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.14);color:white;
+      border-radius:999px;padding:8px 10px;font-size:11px;font-weight:900;text-decoration:none;backdrop-filter:blur(10px);cursor:pointer;
+    }
+
+    .wishlist{
+      position:absolute;
+      z-index:4;
+      right:14px;top:calc(env(safe-area-inset-top) + 134px);
+      width:148px;
+      max-height:150px;
+      overflow:hidden;
+      pointer-events:none;
+      background:rgba(255,255,255,.15);
+      border:1px solid rgba(255,255,255,.22);
+      color:white;
+      border-radius:18px;
+      padding:9px 10px;
+      backdrop-filter:blur(12px);
+      box-shadow:0 12px 25px rgba(0,0,0,.14);
+    }
+    .wishlist b{font-size:11px;display:block;margin-bottom:6px;opacity:.9}
+    .wishItem{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45;opacity:.86}
+
+    .hidden{display:none !important}
+
+    .finishList{display:grid;gap:8px;margin:13px 0}
+    .finishItem{display:flex;justify-content:space-between;gap:8px;border-radius:16px;background:#fff;border:1px solid #f0ddea;padding:10px 11px;font-size:13px;font-weight:850;color:#3f2348}
+    .finishItem span:last-child{color:#ff2f8b;white-space:nowrap}
+    .ctaGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+    .addressBox{background:#2b1536;color:white;border-radius:18px;padding:12px;margin:12px 0 0;line-height:1.48;font-size:12px;word-break:keep-all}
+    .addressBox b{color:#ffe06b}
+    .copyToast{
+      position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 94px);transform:translateX(-50%) translateY(18px);
+      z-index:20;color:white;background:rgba(31,12,45,.86);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:10px 14px;font-size:12px;font-weight:900;opacity:0;transition:.25s ease;pointer-events:none;
+    }
+    .copyToast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+
+    .routeBar{
+      margin:13px 0 4px;
+      display:grid;
+      grid-template-columns:1fr auto 1fr;
+      gap:8px;
+      align-items:center;
+      color:#4b254f;
+      font-size:11px;
+      font-weight:1000;
+    }
+    .routeBar::before,.routeBar::after{content:"";height:4px;border-radius:999px;background:linear-gradient(90deg,#ff9ad0,#42d7ff)}
+    .difficulty{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:7px;
+      margin:10px 0 14px;
+    }
+    .diffBtn{
+      border:1px solid #ecd5e7;
+      background:#fff;
+      color:#4b254f;
+      border-radius:15px;
+      padding:9px 6px;
+      font-size:12px;
+      font-weight:1000;
+      cursor:pointer;
+      box-shadow:0 8px 18px rgba(70,28,86,.06);
+    }
+    .diffBtn.active{color:white;background:linear-gradient(135deg,var(--hot),var(--violet));border-color:transparent;box-shadow:0 12px 22px rgba(255,47,139,.20)}
+    .safeHint{
+      margin-top:10px;
+      border-radius:15px;
+      background:rgba(255,255,255,.67);
+      border:1px dashed #eccfe1;
+      padding:9px 10px;
+      color:#735d7b;
+      font-size:11px;
+      line-height:1.45;
+      word-break:keep-all;
+    }
+    .orientationTip{
+      position:absolute;
+      z-index:21;
+      left:14px;right:14px;bottom:calc(var(--safe-bottom) + 82px);
+      display:none;
+      color:white;
+      background:rgba(24,9,38,.82);
+      border:1px solid rgba(255,255,255,.24);
+      border-radius:18px;
+      padding:11px 12px;
+      font-size:12px;
+      font-weight:900;
+      text-align:center;
+      backdrop-filter:blur(12px);
+      pointer-events:none;
+    }
+    .countdown{
+      position:absolute;
+      z-index:22;
+      inset:0;
+      display:grid;
+      place-items:center;
+      pointer-events:none;
+      color:white;
+      font-size:clamp(72px,22vw,118px);
+      font-weight:1000;
+      text-shadow:0 14px 50px rgba(0,0,0,.45), 0 0 28px rgba(255,95,183,.65);
+      opacity:0;
+      transform:scale(.78);
+      transition:.18s ease;
+    }
+    .countdown.show{opacity:1;transform:scale(1)}
+    .qualityBadge{
+      position:absolute;
+      z-index:4;
+      left:14px;
+      top:calc(env(safe-area-inset-top) + 134px);
+      max-width:162px;
+      color:white;
+      background:rgba(255,255,255,.14);
+      border:1px solid rgba(255,255,255,.22);
+      border-radius:18px;
+      padding:9px 10px;
+      font-size:10.5px;
+      line-height:1.35;
+      font-weight:800;
+      backdrop-filter:blur(12px);
+      pointer-events:none;
+    }
+    .comboPop{
+      position:absolute;
+      left:50%;top:calc(env(safe-area-inset-top) + 190px);
+      transform:translateX(-50%) translateY(10px);
+      z-index:6;
+      color:#fff;
+      background:linear-gradient(135deg,rgba(255,47,139,.84),rgba(124,77,255,.84));
+      border:1px solid rgba(255,255,255,.35);
+      border-radius:999px;
+      padding:8px 13px;
+      font-size:12px;
+      font-weight:1000;
+      opacity:0;
+      transition:.2s ease;
+      pointer-events:none;
+      box-shadow:0 10px 25px rgba(0,0,0,.18);
+    }
+    .comboPop.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    @media (orientation:landscape) and (max-height:560px){
+      .orientationTip{display:block}
+      header{top:6px}.hud{top:58px}.gameControls{bottom:8px}.wishlist,.qualityBadge{display:none}
+    }
+    @media (prefers-reduced-motion:reduce){
+      .bubble{animation:none}.notice,.copyToast,.comboPop,.countdown{transition:none}
+    }
+
+
+
+    /* 버튼 텍스트 중앙 정렬 통일 */
+    .linkPill,
+    .miniBtn,
+    .btn,
+    .controlBtn,
+    .boostBtn,
+    .diffBtn,
+    .miniActions button,
+    .miniActions a,
+    .ctaGrid a,
+    .actions a,
+    .actions button{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      text-decoration:none;
+      line-height:1.15;
+    }
+    .btn{
+      padding:0 16px;
+      white-space:normal;
+    }
+    .linkPill,
+    .miniBtn,
+    .miniActions button,
+    .miniActions a{
+      display:inline-flex;
+    }
+    .btn.primary,
+    .btn.secondary{
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      text-decoration:none;
+    }
+
+    @media (max-height:720px){
+      .hud{top:calc(env(safe-area-inset-top) + 58px);gap:6px}
+      .stat{padding:6px 7px;border-radius:14px}.stat b{font-size:13px}.stat span{font-size:9px}
+      .wishlist{display:none}
+      .gameControls{grid-template-columns:72px 1fr 72px;gap:8px}.controlBtn{height:56px;border-radius:20px}.boostBtn{height:46px}
+      .card{padding:18px 16px 14px}.how{display:none}.difficulty{margin:8px 0}.diffBtn{padding:8px 5px;font-size:11px}h1{font-size:29px}.lead{font-size:13px}.chips{margin:10px 0}.chip{font-size:10px}.btn{min-height:46px}
+      .qualityBadge{display:none}.safeHint{display:none}
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app" aria-label="블라인드박스 굿즈 레이싱 게임">
+    <div class="bgDecor" aria-hidden="true"><i class="bubble"></i><i class="bubble"></i><i class="bubble"></i><i class="bubble"></i></div>
+
+    <canvas id="game" aria-label="굿즈를 모아 매장까지 달리는 레이싱 캔버스"></canvas>
+
+    <header>
+      <div class="brand" aria-label="게임 제목">
+        <div class="logoMark"><span>🎁</span></div>
+        <div class="brandText"><b>블라인드박스 굿즈 러시</b><small>온라인으로 달리고, 오프라인에서 고르기</small></div>
+      </div>
+      <a class="linkPill" href="https://windul2.github.io/Blind_Box/" target="_blank" rel="noopener">오프라인 굳즈 구하기</a>
+    </header>
+
+    <section class="hud" aria-live="polite">
+      <div class="stat"><span>찜한 굿즈</span><b id="scoreText">0개</b></div>
+      <div class="stat"><span>매장까지</span><b id="distText">0%</b></div>
+      <div class="stat"><span>하트</span><b id="lifeText">♥♥♥</b></div>
+    </section>
+
+    <aside class="wishlist" aria-label="찜한 굿즈 목록">
+      <b>오늘의 찜 목록</b>
+      <div id="wishList"><div class="wishItem">아직 비어 있어요</div></div>
+    </aside>
+
+    <div class="notice" id="notice"><b></b><small></small></div>
+
+    <section class="gameControls" aria-label="게임 조작 버튼">
+      <button class="controlBtn" id="leftBtn" aria-label="왼쪽으로 이동">‹</button>
+      <div class="boostWrap">
+        <div class="miniActions">
+          <button id="pauseBtn" type="button">일시정지</button>
+          <button id="restartMiniBtn" type="button">처음부터</button>
+          <a href="tel:010-8228-1546">문의</a>
+        </div>
+        <button class="controlBtn boostBtn" id="boostBtn" aria-label="부스터 사용">부스터 ✦</button>
+      </div>
+      <button class="controlBtn" id="rightBtn" aria-label="오른쪽으로 이동">›</button>
+    </section>
+
+    <section class="panel" id="startPanel">
+      <div class="card">
+        <div class="eyebrow">🎁 Osan Goods Racing</div>
+        <h1>마음에 드는 <em>랜덤 굿즈</em>를 모아 매장까지!</h1>
+        <p class="lead">도로 위에 떨어진 블라인드박스, 피규어, 인형키링을 모으고 품절 장애물은 피하세요. 완주하면 오프라인 굿즈 페이지와 길찾기로 바로 이어집니다.</p>
+        <div class="chips">
+          <span class="chip">10대 후반~30대 감성</span>
+          <span class="chip">굿즈 덕후 추천</span>
+          <span class="chip">쇼츠 링크용</span>
+          <span class="chip">모바일 최적화</span>
+        </div>
+        <div class="routeBar" aria-hidden="true">ONLINE GAME → OFFLINE SHOP</div>
+        <div class="difficulty" aria-label="난이도 선택">
+          <button class="diffBtn" data-diff="easy" type="button">입문</button>
+          <button class="diffBtn active" data-diff="normal" type="button">일반</button>
+          <button class="diffBtn" data-diff="hard" type="button">굿즈덕후</button>
+        </div>
+        <div class="how">
+          <div><b>조작</b><small>좌우 버튼·방향키·화면 드래그로 차선 이동</small></div>
+          <div><b>목표</b><small>굿즈를 많이 찜하고 블라인드박스패션점까지 도착</small></div>
+          <div><b>피하기</b><small>품절 박스와 콘에 부딪히면 하트 감소</small></div>
+          <div><b>연결</b><small>완주 후 “오프라인 굳즈 구하기”로 방문 정보 확인</small></div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="startBtn">게임 시작하기</button>
+          <a class="btn secondary" href="https://windul2.github.io/Blind_Box/" target="_blank" rel="noopener">오프라인 굳즈 구하기</a>
+        </div>
+        <div class="safeHint">모바일 주소창·노치·하단 제스처 영역을 고려해 버튼과 정보가 겹치지 않도록 배치했어요.</div>
+        <p class="subInfo">블라인드박스패션점 · 경기도 오산시 법원로 26 · <a href="tel:010-8228-1546">010-8228-1546</a></p>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="endPanel" aria-live="assertive">
+      <div class="card">
+        <div class="eyebrow" id="endBadge">🏁 완주 결과</div>
+        <h2 id="endTitle">매장 앞에 도착!</h2>
+        <p class="lead" id="endCopy">온라인에서 찜한 굿즈를 오프라인에서 직접 구경해 보세요.</p>
+        <div class="finishList">
+          <div class="finishItem"><span>찜한 굿즈</span><span id="finalScore">0개</span></div>
+          <div class="finishItem"><span>베스트 콤보</span><span id="finalCombo">0콤보</span></div>
+          <div class="finishItem"><span>추천 방문 멘트</span><span>“사진 보고 왔어요”</span></div>
+        </div>
+        <div class="addressBox">
+          <b>블라인드박스패션점</b><br />경기도 오산시 법원로 26<br />방문 전 재고·가격 문의: 010-8228-1546
+        </div>
+        <div class="ctaGrid">
+          <a class="btn secondary" href="https://map.naver.com/p/search/%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EC%98%A4%EC%82%B0%EC%8B%9C%20%EB%B2%95%EC%9B%90%EB%A1%9C%2026%20%EB%B8%94%EB%9D%BC%EC%9D%B8%EB%93%9C%EB%B0%95%EC%8A%A4%ED%8C%A8%EC%85%98%EC%A0%90" target="_blank" rel="noopener">길찾기</a>
+          <a class="btn secondary" href="tel:010-8228-1546">전화 문의</a>
+        </div>
+        <div class="actions">
+          <a class="btn primary" href="https://windul2.github.io/Blind_Box/" target="_blank" rel="noopener">오프라인 굳즈 구하기</a>
+          <button class="btn secondary" id="againBtn">다시 달리기</button>
+          <button class="btn secondary" id="copyBtn">주소 복사하기</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="qualityBadge">터치·드래그·키보드 조작 지원<br />주소창 변화와 노치 영역 대응</div>
+    <div class="comboPop" id="comboPop">콤보!</div>
+    <div class="orientationTip">가로 화면에서도 플레이 가능하지만, 쇼츠 링크용으로는 세로 화면이 가장 보기 좋아요.</div>
+    <div class="countdown" id="countdown">3</div>
+    <div class="copyToast" id="copyToast">주소를 복사했어요</div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      const app = document.getElementById('app');
+      const scoreText = document.getElementById('scoreText');
+      const distText = document.getElementById('distText');
+      const lifeText = document.getElementById('lifeText');
+      const wishList = document.getElementById('wishList');
+      const notice = document.getElementById('notice');
+      const startPanel = document.getElementById('startPanel');
+      const endPanel = document.getElementById('endPanel');
+      const endBadge = document.getElementById('endBadge');
+      const endTitle = document.getElementById('endTitle');
+      const endCopy = document.getElementById('endCopy');
+      const finalScore = document.getElementById('finalScore');
+      const finalCombo = document.getElementById('finalCombo');
+      const copyToast = document.getElementById('copyToast');
+      const countdown = document.getElementById('countdown');
+      const comboPop = document.getElementById('comboPop');
+
+      const btn = id => document.getElementById(id);
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const rand = (min, max) => min + Math.random() * (max - min);
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+      const goods = [
+        {name:'MIGO 블라인드박스', emoji:'🎁', value:1, color:'#ff6bb5'},
+        {name:'POP MART 피규어', emoji:'🧸', value:2, color:'#42d7ff'},
+        {name:'인형 키링', emoji:'🐰', value:1, color:'#ffe06b'},
+        {name:'스컬판다 소원 시리즈', emoji:'✨', value:3, color:'#b28cff'},
+        {name:'DINO COOL 굿즈', emoji:'🦖', value:2, color:'#69ffd0'},
+        {name:'초록 숲친구 키링', emoji:'🌿', value:2, color:'#8cff9d'}
+      ];
+      const bads = [
+        {name:'품절 박스', emoji:'🚫', color:'#ff4d5e'},
+        {name:'교통 콘', emoji:'🚧', color:'#ff9b31'},
+        {name:'미끄러운 포장지', emoji:'💫', color:'#9e9e9e'}
+      ];
+
+
+      const difficultyData = {
+        easy:{label:'입문', goal:920, lives:4, spawnMul:.88, speedMul:.92},
+        normal:{label:'일반', goal:1000, lives:3, spawnMul:1, speedMul:1},
+        hard:{label:'굿즈덕후', goal:1120, lives:3, spawnMul:1.14, speedMul:1.08}
+      };
+      let difficulty = 'normal';
+      let comboTimer;
+
+      let W = 0, H = 0, DPR = 1;
+      let running = false;
+      let paused = false;
+      let gameOver = false;
+      let last = 0;
+      let laneCount = 3;
+      let roadTop = 104;
+      let roadBottom = 0;
+      let targetLane = 1;
+      let keys = {left:false,right:false,boost:false};
+      let dragging = false;
+
+      const state = {
+        t:0, speed:1, distance:0, goal:1000,
+        score:0, combo:0, bestCombo:0, lives:3,
+        spawn:0, hitCooldown:0, boostEnergy:100,
+        objects:[], particles:[], wishes:[]
+      };
+
+      const player = {x:0, y:0, w:54, h:82, lane:1, lean:0};
+
+      function resize(){
+        document.documentElement.style.setProperty('--vh', (window.innerHeight * 0.01) + 'px');
+        const rect = app.getBoundingClientRect();
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = rect.width; H = rect.height;
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(DPR,0,0,DPR,0,0);
+        roadBottom = H - 100;
+        player.y = H - 178;
+        player.w = clamp(W * 0.105, 46, 60);
+        player.h = player.w * 1.42;
+        player.x = laneX(targetLane, 1);
+      }
+
+      function laneX(lane, progress){
+        const horizon = {x:W/2, y:roadTop};
+        const bottomWidth = W * .76;
+        const topWidth = W * .16;
+        const width = topWidth + (bottomWidth - topWidth) * progress;
+        const left = horizon.x - width/2;
+        return left + width * ((lane + .5) / laneCount);
+      }
+
+      function roadWidthAt(progress){
+        return W*.16 + (W*.76 - W*.16)*progress;
+      }
+
+      function resetGame(){
+        const diff = difficultyData[difficulty] || difficultyData.normal;
+        Object.assign(state, {
+          t:0, speed:1, distance:0, goal:diff.goal, score:0, combo:0, bestCombo:0, lives:diff.lives,
+          spawn:0, hitCooldown:0, boostEnergy:100,
+          objects:[], particles:[], wishes:[]
+        });
+        running = false; paused = false; gameOver = false; last = 0; targetLane = 1;
+        player.lane = 1; player.x = laneX(1,1); player.lean = 0;
+        updateHud();
+      }
+
+      async function startGame(){
+        resetGame();
+        startPanel.classList.add('hidden');
+        endPanel.classList.add('hidden');
+        await runCountdown();
+        running = true;
+        showNotice('굿즈 레이싱 출발!', '마음에 드는 굿즈를 모아 매장까지 달려요.');
+        last = performance.now();
+        requestAnimationFrame(loop);
+      }
+
+      function runCountdown(){
+        return new Promise(resolve => {
+          const steps = ['3','2','1','GO!'];
+          let i = 0;
+          const tick = () => {
+            countdown.textContent = steps[i];
+            countdown.classList.add('show');
+            setTimeout(() => countdown.classList.remove('show'), 380);
+            i += 1;
+            if(i < steps.length) setTimeout(tick, 520);
+            else setTimeout(resolve, 560);
+          };
+          tick();
+        });
+      }
+
+      function pauseToggle(){
+        if(!running || gameOver) return;
+        paused = !paused;
+        btn('pauseBtn').textContent = paused ? '계속하기' : '일시정지';
+        showNotice(paused ? '잠깐 정지' : '다시 출발!', paused ? '숨 고르고 다시 달려요.' : '차선을 잘 보고 굿즈를 모아보세요.');
+        if(!paused){ last = performance.now(); requestAnimationFrame(loop); }
+      }
+
+      function endGame(win){
+        running = false; gameOver = true;
+        finalScore.textContent = state.score + '개';
+        finalCombo.textContent = state.bestCombo + '콤보';
+        if(win){
+          endBadge.textContent = '🏁 매장 도착';
+          endTitle.textContent = '블라인드박스패션점 앞에 도착!';
+          endCopy.textContent = '온라인에서 찜한 굿즈를 오프라인에서 직접 고르는 흐름으로 연결해 보세요.';
+        }else{
+          endBadge.textContent = '💔 재도전';
+          endTitle.textContent = '굿즈 카트를 다시 정비해요';
+          endCopy.textContent = '하트가 모두 사라졌어요. 장애물을 피해 다시 매장까지 달려보세요.';
+        }
+        setTimeout(()=>endPanel.classList.remove('hidden'), 420);
+      }
+
+      function updateHud(){
+        scoreText.textContent = state.score + '개';
+        distText.textContent = Math.min(100, Math.floor(state.distance / state.goal * 100)) + '%';
+        lifeText.textContent = '♥'.repeat(state.lives) + '♡'.repeat(Math.max(0, 3-state.lives));
+        if(state.wishes.length === 0){
+          wishList.innerHTML = '<div class="wishItem">아직 비어 있어요</div>';
+        }else{
+          wishList.innerHTML = state.wishes.slice(-5).reverse().map(v => `<div class="wishItem">${v.emoji} ${v.name}</div>`).join('');
+        }
+      }
+
+      let noticeTimer;
+      function showNotice(title, msg){
+        notice.querySelector('b').textContent = title;
+        notice.querySelector('small').textContent = msg;
+        notice.classList.add('show');
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(()=>notice.classList.remove('show'), 1200);
+      }
+
+      function showCombo(combo){
+        if(combo < 3) return;
+        comboPop.textContent = combo + '콤보 · 굿즈 감각 좋아요!';
+        comboPop.classList.add('show');
+        clearTimeout(comboTimer);
+        comboTimer = setTimeout(()=>comboPop.classList.remove('show'), 760);
+      }
+
+      function haptic(pattern){
+        if('vibrate' in navigator){
+          try{ navigator.vibrate(pattern); }catch(_){/* ignore */}
+        }
+      }
+
+      function spawnObject(){
+        const isGood = Math.random() > Math.min(.36, .22 + state.distance/state.goal*.12);
+        const lane = Math.floor(Math.random()*laneCount);
+        const data = isGood ? pick(goods) : pick(bads);
+        state.objects.push({
+          id:Math.random().toString(36).slice(2),
+          type:isGood?'good':'bad', lane,
+          p:0, wob:rand(0,Math.PI*2),
+          data, hit:false
+        });
+      }
+
+      function addParticles(x,y,color,emoji){
+        for(let i=0;i<12;i++){
+          state.particles.push({x,y,vx:rand(-80,80),vy:rand(-160,-35),life:rand(.45,.78),age:0,color,emoji:i===0?emoji:''});
+        }
+      }
+
+      function collect(obj){
+        obj.hit = true;
+        state.score += obj.data.value;
+        state.combo += 1;
+        state.bestCombo = Math.max(state.bestCombo, state.combo);
+        state.boostEnergy = Math.min(100, state.boostEnergy + 8);
+        state.wishes.push(obj.data);
+        addParticles(obj.x, obj.y, obj.data.color, obj.data.emoji);
+        showNotice(obj.data.emoji + ' 찜 완료!', obj.data.name + ' · 콤보 ' + state.combo);
+        showCombo(state.combo);
+        haptic(18);
+        updateHud();
+      }
+
+      function damage(obj){
+        if(state.hitCooldown > 0 || obj.hit) return;
+        obj.hit = true;
+        state.lives -= 1;
+        state.combo = 0;
+        state.hitCooldown = .9;
+        addParticles(obj.x, obj.y, obj.data.color, obj.data.emoji);
+        showNotice('앗, 잠깐!', obj.data.name + '은 피해야 해요.');
+        haptic([30, 40, 30]);
+        updateHud();
+        if(state.lives <= 0) endGame(false);
+      }
+
+      function loop(now){
+        if(!running || paused) return;
+        if(!last) last = now;
+        const dt = Math.min(.033, (now-last)/1000);
+        last = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      function update(dt){
+        state.t += dt;
+        const boost = keys.boost && state.boostEnergy > 0;
+        const diff = difficultyData[difficulty] || difficultyData.normal;
+        const base = (235 + Math.min(130, state.distance*.08)) * diff.speedMul;
+        state.speed = base * (boost ? 1.42 : 1);
+        if(boost) state.boostEnergy = Math.max(0, state.boostEnergy - 30*dt);
+        else state.boostEnergy = Math.min(100, state.boostEnergy + 7*dt);
+        state.distance += state.speed * dt * .55;
+        state.hitCooldown = Math.max(0, state.hitCooldown - dt);
+
+        if(keys.left){ targetLane = Math.max(0, targetLane-1); keys.left=false; }
+        if(keys.right){ targetLane = Math.min(laneCount-1, targetLane+1); keys.right=false; }
+        const tx = laneX(targetLane, 1);
+        const before = player.x;
+        player.x += (tx - player.x) * Math.min(1, dt*9.5);
+        player.lean += ((player.x-before)*.8 - player.lean) * Math.min(1, dt*8);
+
+        state.spawn -= dt;
+        const spawnRate = Math.max(.42, .78 - state.distance/state.goal*.25) / diff.spawnMul;
+        if(state.spawn <= 0){ spawnObject(); state.spawn = spawnRate; }
+
+        for(const obj of state.objects){
+          obj.p += dt * (0.30 + state.speed/620);
+          const p = clamp(obj.p, 0, 1.08);
+          obj.x = laneX(obj.lane, p) + Math.sin(state.t*4 + obj.wob) * 5 * p;
+          obj.y = roadTop + (roadBottom-roadTop) * (p*p);
+          obj.scale = .28 + p*.98;
+          const ox = obj.x, oy = obj.y;
+          const size = 35 * obj.scale;
+          const px = player.x, py = player.y;
+          const hitX = Math.abs(ox-px) < (size + player.w*.40);
+          const hitY = Math.abs(oy-py) < (size + player.h*.42);
+          if(!obj.hit && hitX && hitY){ obj.type === 'good' ? collect(obj) : damage(obj); }
+        }
+        state.objects = state.objects.filter(o => o.p < 1.15 && !o.hit);
+
+        for(const p of state.particles){
+          p.age += dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 280*dt;
+        }
+        state.particles = state.particles.filter(p => p.age < p.life);
+
+        if(state.distance >= state.goal && !gameOver) endGame(true);
+        updateHud();
+      }
+
+      function draw(){
+        ctx.clearRect(0,0,W,H);
+        drawSky();
+        drawRoad();
+        drawObjects();
+        drawPlayer();
+        drawParticles();
+        drawBoostMeter();
+      }
+
+      function drawSky(){
+        const grad = ctx.createLinearGradient(0,0,0,H);
+        grad.addColorStop(0,'#2d174c'); grad.addColorStop(.48,'#481d62'); grad.addColorStop(1,'#170a26');
+        ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+
+        ctx.save();
+        ctx.globalAlpha = .9;
+        for(let i=0;i<38;i++){
+          const x = (Math.sin(i*12.989 + state.t*.12)*43758.5453 % 1 + 1) % 1 * W;
+          const y = 38 + ((i*73 + state.t*18) % (H*.55));
+          const r = i%4===0 ? 2.2 : 1.2;
+          ctx.fillStyle = i%3===0 ? 'rgba(255,224,107,.7)' : 'rgba(255,255,255,.62)';
+          ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+        }
+        ctx.restore();
+
+        drawShopSign();
+        drawSideDecor();
+      }
+
+      function drawShopSign(){
+        const y = roadTop - 52 + Math.sin(state.t*2)*2;
+        const w = Math.min(310, W*.72);
+        const x = W/2 - w/2;
+        roundRect(x,y,w,40,18);
+        const g = ctx.createLinearGradient(x,y,x+w,y+40);
+        g.addColorStop(0,'rgba(255,95,183,.84)'); g.addColorStop(1,'rgba(66,215,255,.78)');
+        ctx.fillStyle = g; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle='white'; ctx.font='900 15px system-ui, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText('BLIND BOX FASHION SHOP', W/2, y+20);
+      }
+
+      function drawSideDecor(){
+        const baseY = roadTop + 40;
+        for(let i=0;i<9;i++){
+          const p = ((i/9 + (state.distance*.0016)%1) % 1);
+          const y = baseY + (roadBottom-baseY) * (p*p);
+          const sc = .4 + p*1.6;
+          const leftX = W*.08 - p*W*.12;
+          const rightX = W*.92 + p*W*.12;
+          drawPole(leftX, y, sc, i%2?'🎀':'⭐');
+          drawPole(rightX, y, sc, i%2?'🎁':'💖');
+        }
+      }
+
+      function drawPole(x,y,sc,emoji){
+        ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);
+        ctx.fillStyle='rgba(255,255,255,.18)';roundRect(-12,-12,24,24,8);ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,.8)';ctx.font='14px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(emoji,0,0);
+        ctx.restore();
+      }
+
+      function drawRoad(){
+        const bottomW = W*.82, topW = W*.18;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(W/2-topW/2, roadTop);
+        ctx.lineTo(W/2+topW/2, roadTop);
+        ctx.lineTo(W/2+bottomW/2, H+20);
+        ctx.lineTo(W/2-bottomW/2, H+20);
+        ctx.closePath();
+        const rg = ctx.createLinearGradient(0,roadTop,0,H);
+        rg.addColorStop(0,'#32213e'); rg.addColorStop(1,'#120c1d');
+        ctx.fillStyle=rg; ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.lineWidth=2; ctx.stroke();
+
+        for(let lane=1;lane<laneCount;lane++){
+          for(let j=0;j<12;j++){
+            const offset = (state.distance*.0018)%1;
+            const p = ((j/12 + offset) % 1);
+            const p1 = p, p2 = Math.min(1, p+.035+.04*p);
+            const x1 = laneLineX(lane,p1), y1 = roadTop + (roadBottom-roadTop)*(p1*p1);
+            const x2 = laneLineX(lane,p2), y2 = roadTop + (roadBottom-roadTop)*(p2*p2);
+            ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2 + p*3; ctx.lineCap='round';
+            ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+          }
+        }
+
+        for(let j=0;j<16;j++){
+          const p = ((j/16 + (state.distance*.0018)%1) % 1);
+          const y = roadTop + (H-roadTop)*(p*p);
+          const rw = roadWidthAt(p);
+          ctx.strokeStyle = p>.7 ? 'rgba(255,95,183,.30)' : 'rgba(255,255,255,.08)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();ctx.moveTo(W/2-rw/2,y);ctx.lineTo(W/2+rw/2,y);ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function laneLineX(lane, progress){
+        const width = roadWidthAt(progress);
+        return W/2 - width/2 + width*(lane/laneCount);
+      }
+
+      function drawObjects(){
+        const arr = [...state.objects].sort((a,b)=>a.p-b.p);
+        for(const o of arr){
+          if(o.hit) continue;
+          const s = 36 * o.scale;
+          ctx.save();
+          ctx.translate(o.x,o.y);
+          ctx.scale(o.scale,o.scale);
+          ctx.rotate(Math.sin(state.t*3+o.wob)*.08);
+          ctx.globalAlpha = clamp(o.p*1.4,0,1);
+          if(o.type==='good') drawGood(o.data);
+          else drawBad(o.data);
+          ctx.restore();
+
+          ctx.save();
+          ctx.globalAlpha=.25;
+          ctx.fillStyle='black';
+          ctx.beginPath();ctx.ellipse(o.x, o.y + s*.68, s*.72, s*.18, 0, 0, Math.PI*2);ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawGood(data){
+        const grad = ctx.createLinearGradient(-20,-22,22,25);
+        grad.addColorStop(0,'#fff'); grad.addColorStop(.45,data.color); grad.addColorStop(1,'#fff2fb');
+        ctx.fillStyle=grad; roundRect(-24,-26,48,48,13); ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=2; ctx.stroke();
+        ctx.fillStyle='rgba(255,255,255,.88)'; roundRect(-24,-4,48,8,2); ctx.fill(); roundRect(-5,-26,10,48,2); ctx.fill();
+        ctx.font='24px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(data.emoji,0,1);
+      }
+
+      function drawBad(data){
+        ctx.fillStyle='rgba(255,255,255,.92)'; roundRect(-25,-25,50,50,14); ctx.fill();
+        ctx.strokeStyle=data.color; ctx.lineWidth=4; ctx.stroke();
+        ctx.font='24px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(data.emoji,0,0);
+        ctx.strokeStyle='rgba(255,0,70,.68)'; ctx.lineWidth=4; ctx.beginPath();ctx.moveTo(-16,-16);ctx.lineTo(16,16);ctx.stroke();
+      }
+
+      function drawPlayer(){
+        const flash = state.hitCooldown > 0 && Math.floor(state.t*20)%2===0;
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        ctx.rotate(clamp(player.lean*.0016,-.18,.18));
+        if(flash) ctx.globalAlpha = .48;
+        ctx.shadowColor='rgba(255,47,139,.52)';ctx.shadowBlur=18;
+        const w=player.w,h=player.h;
+        const carGrad=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);
+        carGrad.addColorStop(0,'#ff7bc7'); carGrad.addColorStop(.5,'#ff2f8b'); carGrad.addColorStop(1,'#7c4dff');
+        ctx.fillStyle=carGrad;
+        roundRect(-w/2,-h/2,w,h,18); ctx.fill();
+        ctx.shadowBlur=0;
+        ctx.fillStyle='rgba(255,255,255,.72)'; roundRect(-w*.27,-h*.34,w*.54,h*.28,10); ctx.fill();
+        ctx.fillStyle='#2b1536'; roundRect(-w*.23,-h*.30,w*.46,h*.20,8); ctx.fill();
+        ctx.fillStyle='rgba(255,224,107,.95)'; roundRect(-w*.38,h*.25,w*.25,h*.12,5); ctx.fill(); roundRect(w*.13,h*.25,w*.25,h*.12,5); ctx.fill();
+        ctx.fillStyle='rgba(66,215,255,.9)'; roundRect(-w*.37,-h*.50,w*.18,h*.12,5); ctx.fill(); roundRect(w*.19,-h*.50,w*.18,h*.12,5); ctx.fill();
+        ctx.fillStyle='white'; ctx.font='900 17px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('BB',0,h*.05);
+        if(keys.boost && state.boostEnergy>0){
+          ctx.fillStyle='rgba(255,224,107,.75)';
+          ctx.beginPath();ctx.moveTo(-w*.22,h*.52);ctx.lineTo(0,h*.95+Math.sin(state.t*30)*8);ctx.lineTo(w*.22,h*.52);ctx.closePath();ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawParticles(){
+        ctx.save();
+        for(const p of state.particles){
+          const a = 1 - p.age/p.life;
+          ctx.globalAlpha = a;
+          if(p.emoji){ ctx.font='24px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.emoji,p.x,p.y); }
+          else{ ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3+a*4,0,Math.PI*2);ctx.fill(); }
+        }
+        ctx.restore();
+      }
+
+      function drawBoostMeter(){
+        const x = W/2 - 68, y = H - 92, w = 136, h = 6;
+        ctx.save();
+        ctx.globalAlpha=.9;
+        roundRect(x,y,w,h,999);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fill();
+        roundRect(x,y,w*(state.boostEnergy/100),h,999);
+        const g=ctx.createLinearGradient(x,y,x+w,y);g.addColorStop(0,'#42d7ff');g.addColorStop(.55,'#69ffd0');g.addColorStop(1,'#ffe06b');ctx.fillStyle=g;ctx.fill();
+        ctx.restore();
+      }
+
+      function roundRect(x,y,w,h,r){
+        const rr = Math.min(r, Math.abs(w)/2, Math.abs(h)/2);
+        ctx.beginPath();
+        ctx.moveTo(x+rr,y);ctx.arcTo(x+w,y,x+w,y+h,rr);ctx.arcTo(x+w,y+h,x,y+h,rr);ctx.arcTo(x,y+h,x,y,rr);ctx.arcTo(x,y,x+w,y,rr);ctx.closePath();
+      }
+
+      function setPressed(el, on){ el.style.transform = on ? 'scale(.96)' : ''; }
+      function bindHold(id, down, up){
+        const el = btn(id);
+        const onDown = e => { e.preventDefault(); down(); setPressed(el,true); };
+        const onUp = e => { e.preventDefault(); if(up) up(); setPressed(el,false); };
+        el.addEventListener('pointerdown', onDown);
+        el.addEventListener('pointerup', onUp);
+        el.addEventListener('pointercancel', onUp);
+        el.addEventListener('pointerleave', onUp);
+      }
+
+      bindHold('leftBtn', () => { keys.left = true; });
+      bindHold('rightBtn', () => { keys.right = true; });
+      bindHold('boostBtn', () => { keys.boost = true; }, () => { keys.boost = false; });
+
+      window.addEventListener('keydown', e => {
+        if(e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+        if(e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+        if(e.key === ' ' || e.key === 'ArrowUp') keys.boost = true;
+        if(e.key === 'p' || e.key === 'Escape') pauseToggle();
+      });
+      window.addEventListener('keyup', e => {
+        if(e.key === ' ' || e.key === 'ArrowUp') keys.boost = false;
+      });
+
+      canvas.addEventListener('pointerdown', e => { dragging = true; handlePointer(e); });
+      canvas.addEventListener('pointermove', e => { if(dragging) handlePointer(e); });
+      canvas.addEventListener('pointerup', () => dragging = false);
+      canvas.addEventListener('pointercancel', () => dragging = false);
+      function handlePointer(e){
+        if(!running || paused) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        if(x < W*.38) targetLane = 0;
+        else if(x > W*.62) targetLane = 2;
+        else targetLane = 1;
+      }
+
+      document.querySelectorAll('.diffBtn').forEach(el => {
+        el.addEventListener('click', () => {
+          difficulty = el.dataset.diff || 'normal';
+          document.querySelectorAll('.diffBtn').forEach(b => b.classList.toggle('active', b === el));
+          const diff = difficultyData[difficulty] || difficultyData.normal;
+          showNotice(diff.label + ' 모드 선택', difficulty === 'easy' ? '하트가 더 많고 여유롭게 달려요.' : difficulty === 'hard' ? '속도와 등장 빈도가 올라가요.' : '기본 밸런스로 달려요.');
+        });
+      });
+
+      btn('startBtn').addEventListener('click', startGame);
+      btn('pauseBtn').addEventListener('click', pauseToggle);
+      btn('restartMiniBtn').addEventListener('click', startGame);
+      btn('againBtn').addEventListener('click', startGame);
+      btn('copyBtn').addEventListener('click', async () => {
+        const text = '블라인드박스패션점 · 경기도 오산시 법원로 26 · 010-8228-1546';
+        try{ await navigator.clipboard.writeText(text); }
+        catch(_){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+        copyToast.classList.add('show');
+        setTimeout(()=>copyToast.classList.remove('show'), 1200);
+      });
+
+      document.addEventListener('gesturestart', e => e.preventDefault?.(), {passive:false});
+      document.addEventListener('dblclick', e => e.preventDefault(), {passive:false});
+      window.addEventListener('resize', () => { resize(); draw(); });
+      window.addEventListener('orientationchange', () => setTimeout(()=>{resize();draw();}, 200));
+      document.addEventListener('visibilitychange', () => { if(document.hidden && running && !paused) pauseToggle(); });
+
+      resize(); resetGame(); draw();
+    })();
+  </script>
+</body>
+</html>
